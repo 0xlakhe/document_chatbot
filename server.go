@@ -1,6 +1,7 @@
 package main
 
 import (
+	"docchat/ai"
 	"docchat/documents"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 type Server struct{
 	docs *documents.DocumentList
 	storage documents.Storage
+	ai *ai.Client
 }
 
 func (s *Server) uploadHandler(w http.ResponseWriter, r *http.Request){
@@ -64,4 +66,31 @@ func (s *Server) listDocs(w http.ResponseWriter, r *http.Request){
 		return
 	}
 	w.Write(data)
+}
+
+type Prompt struct{
+	Message string `json:"message"`
+}
+
+
+
+func (s *Server) ask(w http.ResponseWriter, r *http.Request){
+	var msg Prompt;
+	err:=json.NewDecoder(r.Body).Decode(&msg)
+	if err!=nil{
+		http.Error(w,"failed to decode json body",http.StatusBadRequest)
+		return
+	}
+	res,err:=s.ai.Ask("You are helpful assistant",msg.Message)
+	if err!=nil{
+		errorMessage:=fmt.Sprintf("failed to get response : %v",err)
+		http.Error(w,errorMessage,http.StatusBadGateway)
+		return
+	}
+	
+	err=json.NewEncoder(w).Encode(res)
+	if err!=nil{
+		http.Error(w,"failed to encode",http.StatusInternalServerError)
+		return
+	}
 }

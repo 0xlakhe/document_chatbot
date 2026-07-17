@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"docchat/ai"
 	"docchat/documents"
 	"errors"
 	"fmt"
@@ -10,9 +11,31 @@ import (
 	"os"
 	"os/signal"
 	"time"
+	"github.com/joho/godotenv"
 )
 
 func main(){
+	if err:=godotenv.Overload();err!=nil{
+		fmt.Println("warning: no .env file found")
+	}
+	apiKey:=os.Getenv("ANTHROPIC_API_KEY")	
+	fmt.Println(apiKey)
+	if apiKey==""{
+		fmt.Println("fatal: ANTHROPIC_API_KEY not set")
+		os.Exit(1)
+	}
+	url:=os.Getenv("URL")
+	if url==""{
+		fmt.Println("fatal: URL not set")
+		os.Exit(1)
+	}
+	model:=os.Getenv("MODEL")
+	if model==""{
+		fmt.Println("fatal: Model not set")
+		os.Exit(1)
+	}
+	chat:=ai.NewClient(apiKey,url,model);
+
 	storage:=documents.NewFile("docs.json")
 	docs:=&documents.DocumentList{}
 	loaded,err:=storage.Load()
@@ -23,11 +46,12 @@ func main(){
 	}else{
 		docs.Load(loaded)
 	}
-	server:=Server{docs: docs,storage: storage}
+	server:=Server{docs: docs,storage: storage,ai: chat}
 	mux:=http.NewServeMux()
 	mux.HandleFunc("GET /documents",server.listDocs)
 	mux.HandleFunc("POST /documents",server.uploadHandler)
 	mux.HandleFunc("DELETE /documents/{id}",server.deleteHandler)
+	mux.HandleFunc("POST /ask",server.ask)
 	
 	
 	srv:=&http.Server{Addr: ":8080",Handler: mux}
