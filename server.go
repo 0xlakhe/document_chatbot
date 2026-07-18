@@ -73,15 +73,28 @@ type Prompt struct{
 }
 
 
-
 func (s *Server) ask(w http.ResponseWriter, r *http.Request){
 	var msg Prompt;
-	err:=json.NewDecoder(r.Body).Decode(&msg)
+	idStr:=r.PathValue("id")
+	id,err:=strconv.Atoi(idStr)
+	if err!=nil{
+		http.Error(w,"id should be valid number",http.StatusBadRequest)
+		return
+	}
+	err=json.NewDecoder(r.Body).Decode(&msg)
 	if err!=nil{
 		http.Error(w,"failed to decode json body",http.StatusBadRequest)
 		return
 	}
-	res,err:=s.ai.Ask("You are helpful assistant",msg.Message)
+
+	doc,err:=s.docs.ListOne(id)
+	if err!=nil{
+		errorMessage:=fmt.Sprintf("failed to get doc: %v",err)
+		http.Error(w,errorMessage,http.StatusBadRequest)
+		return
+	}
+	res,err:=s.ai.Ask("You are a helpful assistant. Answer questions based only on the following document:\n\n" + doc.Content,msg.Message)
+
 	if err!=nil{
 		errorMessage:=fmt.Sprintf("failed to get response : %v",err)
 		http.Error(w,errorMessage,http.StatusBadGateway)

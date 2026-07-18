@@ -51,7 +51,7 @@ func main(){
 	mux.HandleFunc("GET /documents",server.listDocs)
 	mux.HandleFunc("POST /documents",server.uploadHandler)
 	mux.HandleFunc("DELETE /documents/{id}",server.deleteHandler)
-	mux.HandleFunc("POST /ask",server.ask)
+	mux.HandleFunc("POST /documents/{id}/ask",server.ask)
 	
 	
 	srv:=&http.Server{Addr: ":8080",Handler: mux}

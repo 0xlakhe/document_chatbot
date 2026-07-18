@@ -44,7 +44,7 @@ type ResponseBody struct{
 
 func (c *Client) Ask(systemPrompt, question string)(string,error){
 	url:=c.url
-	ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second)
+	ctx,cancel:=context.WithTimeout(context.Background(),60*time.Second)
 	defer cancel()
 	msg:=Message{Role: "user",Content: question}
 	bdy:=Body{Model: c.model,MaxToken: 1024,System: systemPrompt,Message: []Message{msg}}

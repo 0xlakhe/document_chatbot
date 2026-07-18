@@ -12,7 +12,7 @@ type Document struct{
 }
 
 type DocumentList struct{
-	documents []Document
+	documents map[int]Document
 	nextID int
 	mu sync.Mutex
 }
@@ -20,14 +20,15 @@ type DocumentList struct{
 func (d *DocumentList) Load(document []Document){
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.documents=make(map[int]Document)
 	id:=0
 	for _,docs:=range document{
 		if docs.ID>id{
 			id=docs.ID
 		}
+		d.documents[docs.ID]=docs
 	}
 	d.nextID=id;
-	d.documents=document
 }
 
 func (d *DocumentList) Add(content string,filename string) Document{
@@ -35,30 +36,37 @@ func (d *DocumentList) Add(content string,filename string) Document{
 	defer d.mu.Unlock()
 	d.nextID+=1;
 	document_to_add:=Document{ID: d.nextID,Content: content, Filename: filename}
-	d.documents=append(d.documents, document_to_add)
+	d.documents[d.nextID]=document_to_add
 	return document_to_add
 }
 
 func (d *DocumentList) Delete(id int) error{
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	for i,document:=range d.documents{
-		if document.ID==id{
-			d.documents=append(d.documents[:i],d.documents[i+1:]...)
-			return nil
-		}
+	if _,exists:=d.documents[id];!exists{
+		return fmt.Errorf("id: %d, not found",id)
 	}
-	return  fmt.Errorf("id: %d, not found", id)
+	delete(d.documents,id)
+	return nil
 }
 
 func (d *DocumentList) List() [] Document{
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.documents==nil{
-		return make([] Document, 0)
-	}else{
-		return d.documents
+	list:=make([]Document,0,len(d.documents))
+	for _,doc:=range d.documents{
+		list=append(list, doc)
 	}
+	return list
+}
+
+func (d *DocumentList) ListOne(id int) (Document, error){
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if _,exists:=d.documents[id];!exists{
+		return Document{}, fmt.Errorf("document with id %d not found",id)
+	}
+	return d.documents[id],nil
 }
 
 
