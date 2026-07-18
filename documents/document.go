@@ -34,6 +34,9 @@ func (d *DocumentList) Load(document []Document){
 func (d *DocumentList) Add(content string,filename string) Document{
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.documents==nil{
+		d.documents=make(map[int]Document,0)
+	}
 	d.nextID+=1;
 	document_to_add:=Document{ID: d.nextID,Content: content, Filename: filename}
 	d.documents[d.nextID]=document_to_add
