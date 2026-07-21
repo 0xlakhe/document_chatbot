@@ -1,1 +1,6 @@
-.env
+backend/.env
+backend/docs.json
+backend/vectors.json
+frontend/node_modules/
+frontend/dist/
+.claude
